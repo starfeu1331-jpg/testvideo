@@ -45,3 +45,24 @@ npx vercel          # ou lier le dépôt GitHub dans le dashboard Vercel
   fais-en une capture pour chaque navigateur testé.
 - Dans chaque carte : `fps réel` = images réellement affichées par seconde, `sautées` = frames ignorées
   parce que la machine ne suivait pas, `attentes` = fois où l'image n'était pas encore téléchargée.
+
+## Plein écran : 5 méthodes testées par cadre
+
+| Bouton | Mécanisme | Cache la barre du navigateur ? |
+|---|---|---|
+| A · API cadre | `requestFullscreen()` (préfixes webkit/moz/ms) sur le cadre | oui, si le navigateur l'autorise |
+| B · API page | même API sur `document.documentElement` + CSS qui ne laisse que le cadre | oui, si autorisé ; sinon retombe sur C |
+| C · CSS fixe | `position:fixed` plein viewport + `scrollTo(0,1)` (masque la barre d'adresse sur vieux mobiles) | non sur bureau, partiel sur mobile |
+| D · iOS vidéo | `video.webkitEnterFullscreen()` (Safari iOS, cartes 1 et 7 seulement) | oui |
+| E · Popup | `window.open(..., 'fullscreen=yes,toolbar=no,location=no')` vers `player.html` | seulement sur de vieux IE ; ailleurs simple fenêtre |
+
+`player.html?s=<id>` affiche un seul lecteur plein fenêtre (ids : `native`, `sprites-canvas`, `sprites-css`,
+`frames`, `jsmpeg`, `gif`, `auto`), pratique pour tester F11 ou « Ajouter à l'écran d'accueil ».
+Le journal sous chaque cadre indique la raison d'un refus (`NotAllowedError`, API absente, popup bloquée…).
+Sortie : Échap ou le bouton « ✕ Quitter ».
+
+## Test automatisé
+
+```bash
+npm test     # pilote le Chrome installé (puppeteer-core), serveur lancé au préalable avec npm start
+```

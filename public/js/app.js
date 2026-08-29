@@ -45,8 +45,17 @@
     }
   ];
 
+  var SINGLE = /(^|\s)page-single(\s|$)/.test(document.body.className);
+  var stages = []; // { screen, stage } pour refit au resize
+
+  function param(name) {
+    var m = new RegExp('[?&]' + name + '=([^&]*)').exec(window.location.search);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
   function buildCompat(m) {
     var box = document.getElementById('compat');
+    if (!box) return;
     var s = Util.supports;
     var rows = [
       ['Navigateur', navigator.userAgent],
@@ -63,6 +72,8 @@
       ['requestAnimationFrame', Util.hasRaf() ? 'oui' : 'non (setTimeout)'],
       ['Typed arrays', s.typedArrays ? 'oui' : 'NON'],
       ['Promise / fetch', (s.promise ? 'oui' : 'non') + ' / ' + (s.fetch ? 'oui' : 'non')],
+      ['Plein écran', FS.describe()],
+      ['CSS transform', Util.setTransform(document.createElement('div'), 'scale(1)') ? 'oui' : 'non (pas de mise à l’échelle)'],
       ['Extrait', m.source + ' — ' + m.duration.toFixed(1) + ' s, ' + m.totalFrames + ' frames à ' + m.fps + ' fps (' + m.frameWidth + 'x' + m.frameHeight + ')']
     ];
     var html = '<table>';
@@ -80,12 +91,29 @@
     Util.el('p', { className: 'desc', text: def.desc }, card);
     Util.el('p', { className: 'size', text: 'Poids : ' + def.size(m) }, card);
     var screen = Util.el('div', { className: 'screen' }, card);
+    var stage = Util.el('div', { className: 'stage' }, screen);
+    var bClose = Util.el('button', { className: 'fs-close', text: '✕ Quitter', type: 'button' }, screen);
+    stages.push({ screen: screen, stage: stage });
+
     var controls = Util.el('div', { className: 'controls' }, card);
     var bPlay = Util.el('button', { text: '▶ Lancer', type: 'button' }, controls);
     var bPause = Util.el('button', { text: '❚❚ Pause', type: 'button' }, controls);
     var bStop = Util.el('button', { text: '■ Stop', type: 'button' }, controls);
     var bMute = Util.el('button', { text: '🔇 Son', type: 'button' }, controls);
     var state = Util.el('span', { className: 'state', text: 'idle' }, controls);
+
+    var fsRow = Util.el('div', { className: 'controls fs-row' }, card);
+    Util.el('span', { className: 'label', text: 'Plein écran :' }, fsRow);
+    var bFsA = Util.el('button', { text: 'A · API cadre', type: 'button', title: 'requestFullscreen() sur le cadre' }, fsRow);
+    var bFsB = Util.el('button', { text: 'B · API page', type: 'button', title: 'requestFullscreen() sur la page + CSS' }, fsRow);
+    var bFsC = Util.el('button', { text: 'C · CSS fixe', type: 'button', title: 'position:fixed plein viewport + scrollTo(0,1)' }, fsRow);
+    var bFsD = Util.el('button', { text: 'D · iOS vidéo', type: 'button', title: 'video.webkitEnterFullscreen()' }, fsRow);
+    var bFsE = Util.el('button', { text: 'E · Popup', type: 'button', title: 'window.open(fullscreen=yes, toolbar=no…)' }, fsRow);
+    if (!SINGLE) {
+      var link = Util.el('a', { className: 'single-link', href: 'player.html?s=' + def.id, text: 'Page seule ↗' }, fsRow);
+      link.target = '_blank';
+    }
+
     var stats = Util.el('div', { className: 'stats', text: '—' }, card);
     var logEl = Util.el('div', { className: 'log' }, card);
     var lines = [];
@@ -93,16 +121,16 @@
     function log(msg) {
       var t = new Date();
       lines.push('[' + Util.pad(t.getMinutes(), 2) + ':' + Util.pad(t.getSeconds(), 2) + '] ' + msg);
-      if (lines.length > 8) lines.shift();
+      if (lines.length > 9) lines.shift();
       logEl.innerHTML = esc(lines.join('\n')).replace(/\n/g, '<br>');
     }
 
     var player;
     try {
-      player = def.create(m, screen, log);
+      player = def.create(m, stage, log);
     } catch (e) {
       log('ERREUR à la création : ' + (e && e.message ? e.message : e));
-      Util.el('div', { className: 'broken', text: 'Non disponible ici' }, screen);
+      Util.el('div', { className: 'broken', text: 'Non disponible ici' }, stage);
       return;
     }
 
@@ -119,6 +147,78 @@
     if (def.id === 'native' || def.id === 'auto') Util.setText(bMute, '🔇 Son'); // démarre muet (autoplay policy)
     else Util.setText(bMute, '🔊 Muet');
 
+    /* ---- plein écran ---- */
+    var fsMode = null; // 'A' | 'B' | 'C'
+    function refit() { fitStage(screen, stage); setTimeout(function () { fitStage(screen, stage); }, 60); setTimeout(function () { fitStage(screen, stage); }, 400); }
+    function enterFixed(mode) {
+      fsMode = mode;
+      screen.className = 'screen fs-fixed';
+      document.body.className += ' has-fs';
+      refit();
+    }
+    function leave(reason) {
+      if (!fsMode) return;
+      log('sortie du plein écran ' + fsMode + (reason ? ' (' + reason + ')' : ''));
+      fsMode = null;
+      screen.className = 'screen';
+      document.body.className = document.body.className.replace(/\s*has-fs/g, '');
+      refit();
+    }
+    function errMsg(e) { return e ? ((e.name ? e.name + ' : ' : '') + (e.message || e)) : 'inconnu'; }
+    function tryLock() {
+      FS.lockLandscape(function (e) { log(e ? 'orientation.lock : ' + errMsg(e) : 'orientation verrouillée en paysage'); });
+    }
+
+    Util.on(bFsA, 'click', safe(function () {
+      log('A : ' + (FS.reqName || 'aucune API') + ' sur le cadre…');
+      FS.request(screen, function (e) {
+        if (e) { log('A refusé : ' + errMsg(e)); return; }
+        fsMode = 'A'; screen.className = 'screen fs-api'; refit(); tryLock();
+      });
+    }));
+    Util.on(bFsB, 'click', safe(function () {
+      enterFixed('B');
+      log('B : CSS fixe + ' + (FS.reqName || 'aucune API') + ' sur la page…');
+      FS.request(document.documentElement, function (e) {
+        if (e) { log('B : API refusée (' + errMsg(e) + '), on reste en CSS fixe'); return; }
+        tryLock();
+      });
+    }));
+    Util.on(bFsC, 'click', safe(function () {
+      enterFixed('C');
+      log('C : position:fixed plein viewport, scrollTo(0,1) pour masquer la barre mobile');
+      setTimeout(function () { try { window.scrollTo(0, 1); } catch (e) {} }, 100);
+    }));
+    Util.on(bFsD, 'click', safe(function () {
+      var v = stage.getElementsByTagName('video')[0];
+      if (!v) { log('D : pas de <video> dans ce cadre'); return; }
+      var fn = FS.videoNative;
+      if (!fn || !v[fn]) { log('D : ' + (fn || 'webkitEnterFullscreen') + ' absent sur ce navigateur'); return; }
+      if ('webkitSupportsFullscreen' in v && !v.webkitSupportsFullscreen) log('D : webkitSupportsFullscreen=false (vidéo pas encore chargée ?)');
+      try { v[fn](); log('D : ' + fn + '() appelé'); } catch (e) { log('D refusé : ' + errMsg(e)); }
+    }));
+    Util.on(bFsE, 'click', safe(function () {
+      var w = screen.width || 1024, h = screen.height || 768;
+      var feat = 'fullscreen=yes,toolbar=no,location=no,menubar=no,status=no,scrollbars=no,resizable=yes,left=0,top=0,width=' + w + ',height=' + h;
+      var win = window.open('player.html?s=' + def.id + '&auto', 'lecteur_' + def.id, feat);
+      if (!win) log('E : popup bloquée par le navigateur');
+      else log('E : popup ouverte (' + feat + ')');
+    }));
+    Util.on(bClose, 'click', safe(function () { FS.exit(); leave('bouton'); }));
+    if (SINGLE) { bFsE.disabled = true; }
+
+    FS.onChange(function () {
+      var el = FS.element();
+      if (el === screen && fsMode !== 'A') { fsMode = 'A'; screen.className = 'screen fs-api'; log('A : plein écran actif'); }
+      if (!el && (fsMode === 'A' || fsMode === 'B')) leave('fullscreenchange');
+      refit();
+    });
+    FS.onError(function () { log('événement fullscreenerror'); if (fsMode === 'A') leave('erreur'); });
+    Util.on(document, 'keydown', function (e) {
+      e = e || window.event;
+      if ((e.keyCode === 27 || e.key === 'Escape') && fsMode === 'C') leave('Échap');
+    });
+
     setInterval(function () {
       try {
         var i = player.getInfo();
@@ -129,28 +229,43 @@
     }, 250);
   }
 
+  function clickAll(grid, prefix) {
+    var buttons = grid.getElementsByTagName('button');
+    for (var j = 0; j < buttons.length; j++) {
+      var t = buttons[j].innerText || buttons[j].textContent || '';
+      if (t.charAt(0) === prefix) { try { buttons[j].click(); } catch (e) {} }
+    }
+  }
+
   function init() {
     Util.xhrJson('media/manifest.json', function (err, m) {
       if (err) {
-        document.getElementById('compat').innerHTML = '<b>manifest.json introuvable</b> — lance <code>npm run media</code> pour générer les médias.';
+        var c = document.getElementById('compat') || document.getElementById('grid');
+        c.innerHTML = '<b>manifest.json introuvable</b> — lance <code>npm run media</code> pour générer les médias.';
         return;
       }
-      buildCompat(m);
       var grid = document.getElementById('grid');
-      for (var i = 0; i < SOLUTIONS.length; i++) buildCard(SOLUTIONS[i], m, grid);
-
-      var all = document.getElementById('all');
-      Util.on(document.getElementById('play-all'), 'click', function () { clickAll('▶'); });
-      Util.on(document.getElementById('stop-all'), 'click', function () { clickAll('■'); });
-      function clickAll(prefix) {
-        var buttons = grid.getElementsByTagName('button');
-        for (var j = 0; j < buttons.length; j++) {
-          var t = buttons[j].innerText || buttons[j].textContent || '';
-          if (t.charAt(0) === prefix) { try { buttons[j].click(); } catch (e) {} }
-        }
+      if (SINGLE) {
+        var id = param('s') || 'auto';
+        var def = null;
+        for (var k = 0; k < SOLUTIONS.length; k++) if (SOLUTIONS[k].id === id) def = SOLUTIONS[k];
+        if (!def) def = SOLUTIONS[SOLUTIONS.length - 1];
+        document.title = def.title;
+        buildCard(def, m, grid);
+      } else {
+        buildCompat(m);
+        for (var i = 0; i < SOLUTIONS.length; i++) buildCard(SOLUTIONS[i], m, grid);
+        var all = document.getElementById('all');
+        Util.on(document.getElementById('play-all'), 'click', function () { clickAll(grid, '▶'); });
+        Util.on(document.getElementById('stop-all'), 'click', function () { clickAll(grid, '■'); });
+        all.style.display = '';
       }
-      all.style.display = '';
-      if (/[?&]auto/.test(window.location.search)) setTimeout(function () { clickAll('▶'); }, 1000);
+      if (/[?&]auto/.test(window.location.search)) setTimeout(function () { clickAll(grid, '▶'); }, 1000);
+
+      function refitAll() { for (var j = 0; j < stages.length; j++) fitStage(stages[j].screen, stages[j].stage); }
+      Util.on(window, 'resize', refitAll);
+      Util.on(window, 'orientationchange', function () { setTimeout(refitAll, 300); });
+      refitAll();
     });
   }
 

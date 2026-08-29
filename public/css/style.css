@@ -6,21 +6,47 @@ h1 { font-size: 20px; margin: 0 0 4px; }
 #compat th { text-align: left; padding: 1px 12px 1px 0; white-space: pre; font-weight: bold; color: #444; vertical-align: top; }
 #compat td { padding: 1px 0; word-break: break-all; }
 #all { margin-bottom: 8px; }
-#grid { }
 .card { display: inline-block; vertical-align: top; width: 480px; background: #fff; border: 1px solid #ddd; margin: 0 12px 16px 0; padding: 10px; }
 .card h2 { font-size: 15px; margin: 0 0 4px; }
 .card .desc { font-size: 12px; color: #555; margin: 0 0 4px; min-height: 45px; }
 .card .size { font-size: 11px; color: #888; margin: 0 0 6px; }
+
+/* Le cadre (screen) peut changer de taille ; la scène (stage) reste 480x270 et est mise à l'échelle par JS. */
 .screen { position: relative; width: 480px; height: 270px; background: #000 url(../media/poster.jpg) no-repeat center center; background-size: 100% 100%; overflow: hidden; }
-.screen .fill { display: block; width: 480px; height: 270px; }
-.screen .sprite-css { background-repeat: no-repeat; }
-.screen .broken { color: #f66; padding: 20px; }
+.stage { position: absolute; left: 0; top: 0; width: 480px; height: 270px;
+  -webkit-transform-origin: 0 0; -moz-transform-origin: 0 0; -ms-transform-origin: 0 0; transform-origin: 0 0; }
+.stage .fill { display: block; width: 480px; height: 270px; }
+.stage .sprite-css { background-repeat: no-repeat; }
+.stage .broken { color: #f66; padding: 20px; }
+
+/* Plein écran : C (CSS fixe) et B (API page) utilisent fs-fixed ; A (API cadre) utilise fs-api en plus des styles :fullscreen du navigateur. */
+.screen.fs-fixed, .screen.fs-api { position: fixed; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; z-index: 9999; background-image: none; }
+.screen .fs-close { display: none; position: absolute; right: 12px; top: 12px; z-index: 10; font-size: 14px; padding: 6px 12px; background: rgba(0,0,0,0.6); color: #fff; border: 1px solid #888; cursor: pointer; }
+.screen.fs-fixed .fs-close, .screen.fs-api .fs-close { display: block; }
+body.has-fs { overflow: hidden; }
+
 .controls { margin: 8px 0 4px; }
 .controls button { font-size: 13px; padding: 5px 10px; margin-right: 4px; cursor: pointer; }
+.controls.fs-row { margin-top: 0; }
+.controls.fs-row .label { font-size: 12px; color: #666; margin-right: 6px; }
+.controls.fs-row button { font-size: 11px; padding: 4px 6px; }
+.controls.fs-row .single-link { font-size: 11px; margin-left: 4px; }
 .state { font-size: 12px; color: #888; margin-left: 6px; }
 .st-playing { color: #090; font-weight: bold; }
 .st-buffering { color: #c60; font-weight: bold; }
 .st-error { color: #c00; font-weight: bold; }
 .stats { font-size: 11px; color: #444; min-height: 28px; }
-.log { font-family: Menlo, Consolas, monospace; font-size: 10px; color: #666; background: #fafafa; border-top: 1px solid #eee; margin-top: 6px; padding-top: 4px; min-height: 96px; }
+.log { font-family: Menlo, Consolas, monospace; font-size: 10px; color: #666; background: #fafafa; border-top: 1px solid #eee; margin-top: 6px; padding-top: 4px; min-height: 108px; }
 button.big { font-size: 14px; padding: 6px 14px; }
+
+/* player.html : un seul lecteur qui remplit la fenêtre */
+body.page-single { padding: 0; background: #000; overflow: hidden; }
+body.page-single .card { display: block; width: auto; border: 0; padding: 0; margin: 0; background: transparent; }
+body.page-single .card h2, body.page-single .card .desc, body.page-single .card .size, body.page-single .card .log { display: none; }
+body.page-single .screen { position: fixed; left: 0; top: 0; right: 0; bottom: 0; width: auto; height: auto; background-image: none; }
+body.page-single .controls { position: fixed; left: 0; right: 0; bottom: 24px; z-index: 20; margin: 0; padding: 6px 8px; background: rgba(0,0,0,0.55); }
+body.page-single .controls.fs-row { bottom: 60px; padding-top: 6px; }
+body.page-single .controls.fs-row .label { color: #ccc; }
+body.page-single .state { color: #ddd; }
+body.page-single .stats { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; min-height: 0; padding: 4px 8px; color: #bbb; background: rgba(0,0,0,0.55); font-size: 10px; }
+body.page-single .screen .fs-close { display: block; }
