@@ -1,0 +1,51 @@
+{
+  "generated": "2026-08-29T13:56:50.555Z",
+  "source": "Un monde sans chiffre (Akim Omiri).mp4",
+  "start": 0,
+  "duration": 20,
+  "fps": 12,
+  "frameWidth": 480,
+  "frameHeight": 270,
+  "totalFrames": 240,
+  "native": {
+    "width": 640,
+    "height": 360,
+    "mp4": "media/native.mp4",
+    "webm": "media/native.webm",
+    "poster": "media/poster.jpg"
+  },
+  "audio": {
+    "mp3": "media/audio.mp3",
+    "ogg": "media/audio.ogg"
+  },
+  "frames": {
+    "pattern": "media/frames/f_%04d.jpg",
+    "count": 240
+  },
+  "sprites": {
+    "pattern": "media/sprites/s_%03d.jpg",
+    "cols": 6,
+    "rows": 6,
+    "perSheet": 36,
+    "count": 7
+  },
+  "jsmpeg": {
+    "url": "media/jsmpeg.ts"
+  },
+  "gif": {
+    "url": "media/anim.gif",
+    "width": 320,
+    "height": 180,
+    "fps": 10
+  },
+  "sizes": {
+    "native.mp4": 1126726,
+    "native.webm": 2337361,
+    "audio.mp3": 320724,
+    "audio.ogg": 258914,
+    "frames/": 2334138,
+    "sprites/": 2273093,
+    "jsmpeg.ts": 4308208,
+    "anim.gif": 3941019
+  }
+}
