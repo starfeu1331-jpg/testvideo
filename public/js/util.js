@@ -52,7 +52,11 @@ var Util = {
       if (x.readyState !== 4) return;
       if (x.status === 200 || x.status === 0) {
         try { cb(null, JSON.parse(x.responseText)); } catch (e) { cb(e); }
-      } else cb(new Error('HTTP ' + x.status));
+      } else {
+        var body = null;
+        try { body = JSON.parse(x.responseText); } catch (e) {}
+        cb(new Error('HTTP ' + x.status), body);
+      }
     };
     x.send(null);
   },

@@ -27,6 +27,8 @@ var MIME = {
 http.createServer(function (req, res) {
   var urlPath = decodeURIComponent(req.url.split('?')[0]);
   if (urlPath === '/') urlPath = '/index.html';
+  if (urlPath === '/api/stream') return require('./api/stream')(req, res);
+  if (urlPath === '/api/probe') return require('./api/probe')(req, res);
   var file = path.normalize(path.join(ROOT, urlPath));
   if (file.indexOf(ROOT) !== 0) { res.writeHead(403); return res.end(); }
 

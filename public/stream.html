@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:,">
+<title>Lecteur URL → jsmpeg</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .urlbar { background: #fff; border: 1px solid #ddd; padding: 10px; margin-bottom: 12px; }
+  .urlbar input[type=text] { width: 60%; min-width: 260px; font-size: 14px; padding: 6px; }
+  .urlbar select, .urlbar button { font-size: 13px; padding: 6px 8px; margin-left: 4px; }
+  .urlbar .hint { font-size: 11px; color: #777; margin: 6px 0 0; }
+  .urlbar .hint a { color: #36c; }
+  .player { background: #fff; border: 1px solid #ddd; padding: 10px; display: inline-block; }
+  .bar { position: relative; height: 10px; background: #ddd; cursor: pointer; margin: 8px 0 4px; width: 480px; }
+  .bar .buffered { position: absolute; left: 0; top: 0; height: 100%; background: #bbb; width: 0; }
+  .bar .played { position: absolute; left: 0; top: 0; height: 100%; background: #36c; width: 0; }
+  .time { font-size: 12px; color: #444; }
+  #info { font-size: 11px; color: #666; margin: 6px 0; max-width: 480px; word-break: break-all; }
+  .log { max-width: 480px; }
+</style>
+</head>
+<body>
+<h1>Lecteur URL → jsmpeg (conversion à la volée)</h1>
+<p class="intro">Colle l'URL d'un fichier vidéo (mp4, mkv, mov, m3u8…). Le serveur le convertit en MPEG-1 par segments, au fil de l'eau ; jsmpeg les enchaîne sans que le spectateur voie quoi que ce soit. <a href="index.html">← banc de test</a></p>
+<div class="urlbar">
+  <input type="text" id="url" value="https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4" placeholder="https://…/video.mp4">
+  <select id="quality" title="Qualité de conversion">
+    <option value="270">270p (~700 kbps)</option>
+    <option value="360" selected>360p (~1,2 Mbps)</option>
+    <option value="480">480p (~2 Mbps)</option>
+  </select>
+  <select id="seg" title="Longueur des segments (une requête serveur = un segment)">
+    <option value="30">segments 30 s</option>
+    <option value="60">segments 60 s</option>
+    <option value="120" selected>segments 120 s</option>
+    <option value="240">segments 240 s</option>
+  </select>
+  <button id="go" class="big" type="button">▶ Lire cette URL</button>
+  <p class="hint">Exemples : <a href="#" data-url="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/720/Big_Buck_Bunny_720_10s_5MB.mp4">Big Buck Bunny 10 s (720p)</a> ·
+    <a href="#" data-url="https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4">Big Buck Bunny complet, 10 min (720p)</a> ·
+    <a href="#" data-url="https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov">Tears of Steel, 12 min (mov 720p)</a></p>
+</div>
+<div class="player">
+  <div class="screen" id="screen">
+    <div class="stage" id="stage"></div>
+    <button class="fs-close" id="fs-close" type="button">✕ Quitter</button>
+  </div>
+  <div class="bar" id="bar"><div class="buffered" id="buffered"></div><div class="played" id="played"></div></div>
+  <div class="time" id="time">0:00 / 0:00</div>
+  <div class="controls">
+    <button id="play" type="button">▶ Lancer</button>
+    <button id="pause" type="button">❚❚ Pause</button>
+    <button id="stop" type="button">■ Stop</button>
+    <button id="mute" type="button">🔊 Muet</button>
+    <span class="state" id="state">idle</span>
+  </div>
+  <div class="controls fs-row">
+    <span class="label">Plein écran :</span>
+    <button id="fs-a" type="button">A · API cadre</button>
+    <button id="fs-c" type="button">C · CSS fixe</button>
+  </div>
+  <div class="stats" id="stats">—</div>
+  <div id="info"></div>
+  <div class="log" id="log"></div>
+</div>
+<script src="lib/jsmpeg.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/fullscreen.js"></script>
+<script src="js/stream.js"></script>
+<script>
+(function () {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (!links[i].getAttribute('data-url')) continue;
+    Util.on(links[i], 'click', function (e) {
+      e = e || window.event; if (e.preventDefault) e.preventDefault(); else e.returnValue = false;
+      document.getElementById('url').value = this.getAttribute('data-url');
+      document.getElementById('go').click();
+    });
+  }
+})();
+</script>
+</body>
+</html>

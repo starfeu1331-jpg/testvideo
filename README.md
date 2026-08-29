@@ -66,3 +66,29 @@ Sortie : Échap ou le bouton « ✕ Quitter ».
 ```bash
 npm test     # pilote le Chrome installé (puppeteer-core), serveur lancé au préalable avec npm start
 ```
+
+## Lecteur URL : n'importe quel mp4 en ligne → jsmpeg ([public/stream.html](public/stream.html))
+
+jsmpeg ne lit que du MPEG-1, donc une vidéo en ligne doit être convertie. Ici c'est fait **à la volée,
+sur Vercel**, par segments :
+
+1. `GET /api/probe?url=…` : `ffmpeg -i` sur l'URL distante → durée, codecs (JSON).
+2. `GET /api/stream?url=…&ss=120&t=120&q=360` : ffmpeg convertit les secondes 120→240 en MPEG-1/MP2
+   (mpegts) et les envoie au fil de l'eau (réponse chunked). `-output_ts_offset` garde des timestamps
+   continus d'un segment à l'autre.
+3. Le navigateur ([public/js/stream.js](public/js/stream.js)) enchaîne les segments dans un seul
+   décodeur jsmpeg via une source personnalisée (`fetch` en flux, ou XHR progressif sur les vieux
+   navigateurs). Il attend 2 s de tampon avant de démarrer, se met en pause si les données prennent du
+   retard, et un clic sur la barre relance une chaîne de segments à partir de la position voulue.
+
+Pourquoi des segments : une fonction Vercel est limitée à **300 s** par requête (plan Hobby, Fluid
+compute). Un segment de 120 s se convertit en ~5-30 s (la conversion MPEG-1 est ~20× temps réel ; le
+réseau vers la source domine), donc on est loin de la limite et un film entier passe.
+
+Réglages dans `vercel.json` : `maxDuration: 300` et `includeFiles` pour embarquer le binaire ffmpeg
+(`ffmpeg-static`, copié dans `/tmp` et rendu exécutable au premier appel).
+
+Limites : 1 processus ffmpeg par spectateur en cours de lecture (CPU facturé), les sources doivent
+être des liens directs vers un fichier (pas de pages YouTube), et les URL privées/localhost sont
+refusées. Les fichiers sont lus par ffmpeg via HTTP ; les serveurs sans support des requêtes Range
+forcent un téléchargement séquentiel jusqu'au point de départ (plus lent pour les sauts).
