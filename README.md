@@ -92,3 +92,10 @@ Limites : 1 processus ffmpeg par spectateur en cours de lecture (CPU facturé), 
 être des liens directs vers un fichier (pas de pages YouTube), et les URL privées/localhost sont
 refusées. Les fichiers sont lus par ffmpeg via HTTP ; les serveurs sans support des requêtes Range
 forcent un téléchargement séquentiel jusqu'au point de départ (plus lent pour les sauts).
+
+## Lecteur de site ([public/site.html](public/site.html))
+
+`GET /api/page?url=…` lit une page web et renvoie ses vidéos publiées ouvertement et ses liens (JSON).
+`site.html` en affiche une version simplifiée et lit les vidéos dans jsmpeg. Internet Archive et PeerTube
+passent par leur API publique. Limites : pages fabriquées en JavaScript, lecteurs intégrés d'autres sites,
+vidéos protégées et YouTube ne sont pas pris en charge ; certains sites (Wikimedia) limitent les demandes.

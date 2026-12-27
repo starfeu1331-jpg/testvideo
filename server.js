@@ -29,6 +29,7 @@ http.createServer(function (req, res) {
   if (urlPath === '/') urlPath = '/index.html';
   if (urlPath === '/api/stream') return require('./api/stream')(req, res);
   if (urlPath === '/api/probe') return require('./api/probe')(req, res);
+  if (urlPath === '/api/page') return require('./api/page')(req, res);
   var file = path.normalize(path.join(ROOT, urlPath));
   if (file.indexOf(ROOT) !== 0) { res.writeHead(403); return res.end(); }
 

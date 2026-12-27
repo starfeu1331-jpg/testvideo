@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Lecteur de site</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .urlbar { background: #fff; border: 1px solid #ddd; padding: 10px; margin-bottom: 12px; }
+  .urlbar input[type=text] { width: 60%; min-width: 260px; font-size: 14px; padding: 6px; }
+  .urlbar select, .urlbar button { font-size: 13px; padding: 6px 8px; margin-left: 4px; }
+  .urlbar .hint { font-size: 11px; color: #777; margin: 6px 0 0; }
+  .urlbar .hint a { color: #36c; }
+  .player { background: #fff; border: 1px solid #ddd; padding: 10px; display: inline-block; }
+  .bar { position: relative; height: 10px; background: #ddd; cursor: pointer; margin: 8px 0 4px; width: 480px; }
+  .bar .buffered { position: absolute; left: 0; top: 0; height: 100%; background: #bbb; width: 0; }
+  .bar .played { position: absolute; left: 0; top: 0; height: 100%; background: #36c; width: 0; }
+  .time { font-size: 12px; color: #444; }
+  #info { font-size: 11px; color: #666; margin: 6px 0; max-width: 480px; word-break: break-all; }
+  .log { max-width: 480px; }
+  .screen { background-image: none; }
+  #player { display: none; }
+  #address { width: 60%; min-width: 260px; font-size: 18px; padding: 10px; }
+  .urlbar button { font-size: 18px; padding: 10px 16px; }
+  #note { color: #a40; font-size: 16px; }
+  .vid { display: block; width: 100%; max-width: 480px; font-size: 16px; padding: 12px; margin: 0 0 6px; text-align: left; cursor: pointer; }
+  .item { display: inline-block; vertical-align: top; width: 220px; margin: 0 10px 14px 0; background: #fff; border: 1px solid #ddd; color: #222; text-decoration: none; font-size: 14px; }
+  .item .pic { height: 124px; background: #ddd no-repeat center center; background-size: cover; }
+  .item .t { padding: 8px; height: 36px; overflow: hidden; }
+</style>
+</head>
+<body>
+<h1>Lecteur de site</h1>
+<div class="urlbar">
+  <input type="text" id="address" placeholder="Colle l'adresse d'un site ou d'une vidéo">
+  <button id="open" type="button">Ouvrir</button>
+  <p class="hint">À essayer : <a href="#https://archive.org/details/prelinger">Internet Archive</a> · <a href="#https://peertube.tv/">PeerTube</a> · <a href="#https://www.nasa.gov/">NASA</a></p>
+</div>
+<h2 id="title"></h2>
+<p id="note"></p>
+<div id="player"><div class="player">
+  <div class="screen" id="screen">
+    <div class="stage" id="stage"></div>
+    <button class="fs-close" id="fs-close" type="button">✕ Quitter</button>
+  </div>
+  <div class="bar" id="bar"><div class="buffered" id="buffered"></div><div class="played" id="played"></div></div>
+  <div class="time" id="time">0:00 / 0:00</div>
+  <div class="controls">
+    <button id="play" type="button">▶ Lancer</button>
+    <button id="pause" type="button">❚❚ Pause</button>
+    <button id="stop" type="button">■ Stop</button>
+    <button id="mute" type="button">🔊 Muet</button>
+    <span class="state" id="state">idle</span>
+  </div>
+  <div class="controls fs-row">
+    <span class="label">Plein écran :</span>
+    <button id="fs-a" type="button">A · API cadre</button>
+    <button id="fs-c" type="button">C · CSS fixe</button>
+  </div>
+  <div class="stats" id="stats">—</div>
+  <div id="info"></div>
+  <div class="log" id="log"></div>
+</div>
+</div>
+<div id="videos"></div>
+<p class="intro" id="text"></p>
+<div id="items"></div>
+<div style="display:none"><input id="url"><select id="quality"><option value="360" selected>360</option></select><select id="seg"><option value="120" selected>120</option></select><button id="go" type="button"></button></div>
+<script src="lib/jsmpeg.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/fullscreen.js"></script>
+<script src="js/stream.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>
